@@ -1,5 +1,6 @@
 package com.corpaliv.albalab.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -68,7 +69,7 @@ fun MenuOpciones(
     onItemClick: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val opciones = listOf("Inicio", "Contacto", "Registros")
+    val opciones = listOf("Inicio", "Mi perfil", "Contacto", "Registros")
     DropdownMenu(expanded = isExpanded, onDismissRequest = onDismiss) {
         opciones.forEach { opcion ->
             DropdownMenuItem(
@@ -121,20 +122,27 @@ fun <T> ContenidoSegunEstado(
     estado: UiState<T>,
     contenido: @Composable (T) -> Unit
 ) {
-    when (estado) {
-        is UiState.Cargando -> Box(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
+    // Transición con fundido al pasar de cargando a error o a contenido. La clave es el tipo de
+    // estado: si llegan datos nuevos por el sondeo (Exito -> Exito) no se repite la animación.
+    AnimatedContent(targetState = estado, contentKey = { it::class }, label = "estado") { actual ->
+        // AnimatedContent apila en un Box: el Column mantiene las tarjetas una debajo de otra.
+        Column {
+            when (actual) {
+                is UiState.Cargando -> Box(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                is UiState.Error -> Text(
+                    text = actual.mensaje,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                is UiState.Exito -> contenido(actual.datos)
+            }
         }
-
-        is UiState.Error -> Text(
-            text = estado.mensaje,
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        is UiState.Exito -> contenido(estado.datos)
     }
 }

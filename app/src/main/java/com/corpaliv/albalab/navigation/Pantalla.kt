@@ -10,6 +10,7 @@ sealed class Pantalla(val titulo: String) {
     object Colaborar : Pantalla("Colaborar")
     object Contacto : Pantalla("Contacto")
     object Registros : Pantalla("Registros")
+    object Perfil : Pantalla("Mi perfil")
     // Pantalla con un dato asociado (el producto a mostrar).
     data class DetalleProducto(val producto: Producto) : Pantalla("Detalle de producto")
 }

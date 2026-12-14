@@ -35,11 +35,16 @@ import com.corpaliv.albalab.ui.screens.ContactoScreen
 import com.corpaliv.albalab.ui.screens.DetalleProductoScreen
 import com.corpaliv.albalab.ui.screens.ImpactoScreen
 import com.corpaliv.albalab.ui.screens.InicioScreen
+import com.corpaliv.albalab.ui.screens.PerfilScreen
 import com.corpaliv.albalab.ui.screens.ProgramasScreen
 import com.corpaliv.albalab.ui.screens.RegistrosScreen
 import com.corpaliv.albalab.ui.theme.CorpalivTheme
 import com.corpaliv.albalab.viewmodel.CatalogoViewModel
+import com.corpaliv.albalab.viewmodel.IndicadoresViewModel
 import com.corpaliv.albalab.viewmodel.InstitucionalViewModel
+import com.corpaliv.albalab.viewmodel.PerfilViewModel
+import com.corpaliv.albalab.repository.PerfilRepository
+import androidx.compose.ui.platform.LocalContext
 import com.corpaliv.albalab.viewmodel.RegistrosViewModel
 
 class MainActivity : ComponentActivity() {
@@ -59,7 +64,12 @@ class MainActivity : ComponentActivity() {
 fun CorpalivApp(
     catalogoVm: CatalogoViewModel = viewModel(),
     institucionalVm: InstitucionalViewModel = viewModel(),
-    registrosVm: RegistrosViewModel = viewModel()
+    registrosVm: RegistrosViewModel = viewModel(),
+    indicadoresVm: IndicadoresViewModel = viewModel(),
+    // PerfilViewModel necesita el Context para abrir la base Room, por eso se crea con un initializer.
+    perfilVm: PerfilViewModel = LocalContext.current.applicationContext.let { app ->
+        viewModel { PerfilViewModel(PerfilRepository(app)) }
+    }
 ) {
     var pantallaActual by remember { mutableStateOf<Pantalla>(Pantalla.Inicio) }
     var menuAbierto by remember { mutableStateOf(false) }
@@ -69,6 +79,9 @@ fun CorpalivApp(
     val programas by institucionalVm.programas.collectAsState()
     val casosExito by institucionalVm.casosExito.collectAsState()
     val registros by registrosVm.registros.collectAsState()
+    val dolar by indicadoresVm.dolar.collectAsState()          // API externa
+    val perfil by perfilVm.perfil.collectAsState()             // Room (local)
+    val mensajePerfil by perfilVm.mensaje.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -93,6 +106,7 @@ fun CorpalivApp(
                                 pantallaActual = when (opcion) {
                                     "Contacto" -> Pantalla.Contacto
                                     "Registros" -> Pantalla.Registros
+                                    "Mi perfil" -> Pantalla.Perfil
                                     else -> Pantalla.Inicio
                                 }
                                 menuAbierto = false
@@ -128,6 +142,7 @@ fun CorpalivApp(
                 )
 
                 Pantalla.Contacto -> ContactoScreen(
+                    perfil = perfil, // si hay perfil guardado, el nombre y el correo vienen llenos
                     onVolver = { pantallaActual = Pantalla.Colaborar },
                     onEnviar = { registro, onError ->
                         registrosVm.enviar(
@@ -143,7 +158,18 @@ fun CorpalivApp(
                     onVolver = { pantallaActual = Pantalla.Inicio }
                 )
 
+                Pantalla.Perfil -> PerfilScreen(
+                    perfil = perfil,
+                    mensaje = mensajePerfil,
+                    onGuardar = perfilVm::guardar,
+                    onFotoCamara = perfilVm::guardarFotoCamara,
+                    onFotoGaleria = perfilVm::guardarFotoGaleria,
+                    onMensajeVisto = perfilVm::limpiarMensaje,
+                    onVolver = { pantallaActual = Pantalla.Inicio }
+                )
+
                 is Pantalla.DetalleProducto -> DetalleProductoScreen(
+                    dolar = dolar,
                     // Busca la versión más reciente del producto para que el detalle también se actualice en vivo.
                     producto = (productos as? UiState.Exito)?.datos?.find { it.id == pantalla.producto.id }
                         ?: pantalla.producto,

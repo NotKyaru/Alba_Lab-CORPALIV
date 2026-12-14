@@ -14,12 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.corpaliv.albalab.data.model.Producto
+import com.corpaliv.albalab.data.model.UiState
+import com.corpaliv.albalab.viewmodel.precioEnDolares
 import com.corpaliv.albalab.ui.components.TextoVolver
 
 @Composable
 fun DetalleProductoScreen(
     producto: Producto,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    dolar: UiState<Double> = UiState.Cargando
 ) {
     Column(
         modifier = Modifier
@@ -46,6 +49,21 @@ fun DetalleProductoScreen(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        // Dato de la API externa (mindicador.cl): el precio convertido a dólares.
+        when (dolar) {
+            is UiState.Cargando -> Text("Consultando el valor del dólar…", style = MaterialTheme.typography.bodySmall)
+            is UiState.Error -> Text(
+                dolar.mensaje,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+            is UiState.Exito -> Text(
+                text = "Aprox. US\$ ${precioEnDolares(producto.precio, dolar.datos)} " +
+                        "(dólar a \$${"%.2f".format(dolar.datos)}, fuente: mindicador.cl)",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }
 

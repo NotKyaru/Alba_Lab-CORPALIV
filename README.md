@@ -6,12 +6,46 @@ y su Red Sociolaboral Alba Lab.
 
 Proyecto de la asignatura DSY1105 · Desarrollo de Aplicaciones Móviles (Duoc UC).
 
-Pantallas: Inicio, Programas, Catálogo, Impacto, Colaborar, Contacto, Registros.
+Pantallas: Inicio, Programas, Catálogo, Detalle de producto, Impacto, Colaborar, Contacto,
+Registros y Mi perfil.
 
 ⚠️ Todos los datos son ficticios (el caso lo exige).
 
-Tecnología: Kotlin + Jetpack Compose (Material Design 3), MVVM, Retrofit y un backend
+Tecnología: Kotlin + Jetpack Compose (Material Design 3), MVVM, Retrofit, Room y un backend
 local de 3 microservicios en Spring Boot (Kotlin) con base de datos H2.
+
+**Integrantes:** _(completar con los nombres del equipo)_
+
+## Funcionalidades
+
+- Catálogo de productos, programas y casos de éxito que se actualizan solos cada 3 s
+  desde los microservicios.
+- Formulario de contacto validado: el registro se guarda en `ms-registros` y aparece en
+  Registros.
+- **Mi perfil:** nombre, correo y foto guardados en el teléfono con Room. La foto se toma
+  con la **cámara** o se elige de la **galería**, y se guarda en el almacenamiento interno de
+  la app. El formulario de contacto usa esos datos para llenar nombre y correo.
+- **API externa:** el detalle de producto muestra el precio aproximado en dólares, con el
+  valor del dólar que entrega `mindicador.cl`.
+- Animaciones: fundido entre carga, error y contenido; color animado al elegir modalidad;
+  mensajes que aparecen y desaparecen.
+
+## Almacenamiento local y externo
+
+| Dónde | Qué guarda | Por qué ahí |
+|---|---|---|
+| Room (`corpaliv.db` en el teléfono) | El perfil del usuario (nombre, correo, ruta de la foto) | Es dato personal de quien usa el teléfono: no se comparte y funciona sin red. |
+| Almacenamiento interno (`filesDir`) | La foto de perfil (JPG) | Solo esta app puede leerla y no necesita permisos de almacenamiento. |
+| H2 de cada microservicio | Productos, programas, casos y registros de interés | Es información compartida por todos los usuarios. |
+
+## Endpoints externos
+
+| API | URL | Uso |
+|---|---|---|
+| mindicador.cl (pública, sin clave) | `GET https://mindicador.cl/api/dolar` | Valor del dólar observado para convertir precios. |
+
+Se consume con su propia instancia de Retrofit (`data/remote/IndicadoresApi.kt`), separada
+de la de los microservicios propios (`RetrofitInstance`).
 
 ---
 
@@ -136,11 +170,37 @@ Invoke-RestMethod -Method Patch -Uri http://localhost:8083/registros/1/estado -C
 | Qué | Comando | Pruebas |
 |---|---|---|
 | Backend (JUnit 5 + MockMvc, H2 en memoria) | `cd backend; .\gradlew.bat test` | 15 |
-| App, unitarias (Kotest + MockK + coroutines-test) | `.\gradlew.bat :app:testDebugUnitTest` | 13 |
+| App, unitarias (Kotest + MockK + coroutines-test) | `.\gradlew.bat :app:testDebugUnitTest` | 26 |
 | App, de UI (Compose UI Test, requiere emulador abierto) | `.\gradlew.bat :app:connectedDebugAndroidTest` | 7 |
 
 El reporte de las pruebas de UI queda en
 `app/build/reports/androidTests/connected/debug/index.html`.
+
+Cobertura de las pruebas unitarias: `.\gradlew.bat :app:createDebugUnitTestCoverageReport`.
+El reporte queda en `app/build/reports/coverage/test/debug/index.html`.
+
+---
+
+## APK firmado
+
+- APK firmado: [`apk/CorpalivAlbaLab-release.apk`](apk/CorpalivAlbaLab-release.apk).
+- Almacén de claves: [`keystore/corpaliv-release.jks`](keystore/corpaliv-release.jks), con
+  alias `corpaliv`.
+- Configuración: `keystore.properties` (ruta, alias y contraseñas) y el bloque
+  `signingConfigs` en `app/build.gradle.kts`.
+
+Para generarlo de nuevo:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. También se puede generar
+desde Android Studio con **Build → Generate Signed App Bundle or APK → APK**, usando el
+mismo `.jks`.
+
+⚠️ La llave y sus contraseñas están en el repo solo porque la pauta del curso lo pide. En una
+app publicada, nunca se suben.
 
 ---
 
@@ -161,7 +221,8 @@ El reporte de las pruebas de UI queda en
 ```
 app/src/main/java/com/corpaliv/albalab/
 ├── data/model/      modelos (data class) y UiState
-├── data/remote/     Retrofit: ApiService y RetrofitInstance
+├── data/local/      Room: entidad Perfil, PerfilDao y AppDatabase
+├── data/remote/     Retrofit: microservicios (ApiService, RetrofitInstance) y API externa
 ├── repository/      un repositorio por microservicio
 ├── viewmodel/       ViewModels y sondeo en tiempo real
 ├── navigation/      pantallas de la app
