@@ -1,5 +1,14 @@
 package com.corpaliv.albalab.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -23,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.corpaliv.albalab.data.local.Perfil
 import com.corpaliv.albalab.data.model.RegistroInteres
 import com.corpaliv.albalab.data.listaModalidades
 import com.corpaliv.albalab.ui.components.BotonAccion
@@ -33,10 +43,11 @@ import com.corpaliv.albalab.ui.components.TextoVolver
 fun ContactoScreen(
     onVolver: () -> Unit,
     // El segundo parámetro se llama si el backend no pudo guardar el registro.
-    onEnviar: (registro: RegistroInteres, onError: (String) -> Unit) -> Unit
+    onEnviar: (registro: RegistroInteres, onError: (String) -> Unit) -> Unit,
+    perfil: Perfil? = null // perfil guardado en Room: llena nombre y correo por defecto
 ) {
-    var nombre by remember { mutableStateOf("") }
-    var correo by remember { mutableStateOf("") }
+    var nombre by remember(perfil?.nombre) { mutableStateOf(perfil?.nombre.orEmpty()) }
+    var correo by remember(perfil?.correo) { mutableStateOf(perfil?.correo.orEmpty()) }
     var modalidad by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
     var errorMensaje by remember { mutableStateOf("") }
@@ -76,17 +87,16 @@ fun ContactoScreen(
         Spacer(modifier = Modifier.height(8.dp))
         listaModalidades.forEach { opcion ->
             val seleccionada = modalidad == opcion
+            // Animación: el fondo cambia de color suavemente al seleccionar una opción.
+            val fondo by animateColorAsState(
+                targetValue = if (seleccionada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                label = "fondoModalidad"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        if (seleccionada) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        }
-                    )
+                    .background(fondo)
                     .clickable { modalidad = opcion }
                     .padding(16.dp)
             ) {
@@ -111,13 +121,25 @@ fun ContactoScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (errorMensaje.isNotEmpty()) {
-            Text(
-                text = errorMensaje,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+        // Animación: el error aparece y desaparece con un fundido, con ícono de advertencia.
+        AnimatedVisibility(visible = errorMensaje.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = null, // el texto de al lado ya describe el error
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = errorMensaje,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         BotonAccion(if (enviando) "Enviando…" else "Enviar solicitud") {
